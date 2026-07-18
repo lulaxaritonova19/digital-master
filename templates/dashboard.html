@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ru">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Цифровой помощник мастера</title>
+		<link
+			href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+			rel="stylesheet"
+		/>
+		<link
+			rel="stylesheet"
+			href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+		/>
+		{% load static %}
+		<link rel="stylesheet" href="{% static 'css/style.css' %}" />
+	</head>
+	<body>
+		<nav class="navbar navbar-expand-lg navbar-custom">
+			<div class="container-fluid px-4">
+				<a class="navbar-brand" href="{% url 'dashboard' %}">
+					<i class="fas fa-industry"></i> СолИКом · Цифровой помощник мастера
+				</a>
+				<div class="d-flex align-items-center gap-3">
+					<span class="user-info">
+						<i class="fas fa-user-circle"></i>
+						{{ user.get_full_name|default:user.username }}
+						<span class="role-badge">{{ user.get_role_display }}</span>
+					</span>
+					<a href="{% url 'logout' %}" class="btn btn-logout">
+						<i class="fas fa-sign-out-alt"></i> Выход
+					</a>
+				</div>
+			</div>
+		</nav>
+
+		<div class="container-fluid px-4 py-3">
+			<!-- ===== ЗАГОЛОВОК С КНОПКАМИ ===== -->
+			<div
+				class="page-header d-flex flex-wrap justify-content-between align-items-center"
+			>
+				<div>
+					<h1><i class="fas fa-chart-pie"></i> {{ role_title }}</h1>
+					<p class="subtitle">{{ role_subtitle }}</p>
+				</div>
+				<div class="d-flex flex-wrap gap-2">
+					<!-- Кнопка для админа: управление пользователями -->
+					{% if user.role == 'admin' %}
+					<a href="{% url 'user_list' %}" class="btn btn-outline-primary">
+						<i class="fas fa-users"></i> Пользователи
+					</a>
+					{% endif %}
+
+					<!-- Кнопка создания задания -->
+					{% if can_create %}
+					<a href="{% url 'create_task' %}" class="btn btn-create">
+						<i class="fas fa-plus"></i> Создать задание
+					</a>
+					{% endif %}
+				</div>
+			</div>
+
+			<!-- ===== СТАТИСТИКА ===== -->
+			<div class="row g-3 mb-4">
+				<div class="col-6 col-md-3">
+					<div class="stat-card blue">
+						<div class="d-flex justify-content-between align-items-center">
+							<div>
+								<div class="stat-number">{{ total_tasks|default:0 }}</div>
+								<div class="stat-label">Всего заданий</div>
+							</div>
+							<i class="fas fa-tasks stat-icon"></i>
+						</div>
+					</div>
+				</div>
+				<div class="col-6 col-md-3">
+					<div class="stat-card gold">
+						<div class="d-flex justify-content-between align-items-center">
+							<div>
+								<div class="stat-number">{{ in_progress_tasks|default:0 }}</div>
+								<div class="stat-label">В работе</div>
+							</div>
+							<i class="fas fa-spinner stat-icon"></i>
+						</div>
+					</div>
+				</div>
+				<div class="col-6 col-md-3">
+					<div class="stat-card green">
+						<div class="d-flex justify-content-between align-items-center">
+							<div>
+								<div class="stat-number">{{ completed_tasks|default:0 }}</div>
+								<div class="stat-label">Выполнено</div>
+							</div>
+							<i class="fas fa-check-circle stat-icon"></i>
+						</div>
+					</div>
+				</div>
+				<div class="col-6 col-md-3">
+					<div class="stat-card red">
+						<div class="d-flex justify-content-between align-items-center">
+							<div>
+								<div class="stat-number">0</div>
+								<div class="stat-label">Просрочено</div>
+							</div>
+							<i class="fas fa-clock stat-icon"></i>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- ===== ТАБЛИЦА ЗАДАНИЙ ===== -->
+			<div class="table-container">
+				<div class="table-responsive">
+					<table class="table table-custom">
+						<thead>
+							<tr>
+								<th>Задание</th>
+								<th>Смена</th>
+								<th>Цех</th>
+								<th>Срок</th>
+								<th>Статус</th>
+								<th>Приоритет</th>
+								<th>Действия</th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for task in tasks %}
+							<tr>
+								<td>
+									<div class="task-title">{{ task.title }}</div>
+									{% if task.description %}
+									<div
+										class="task-desc"
+										style="color: #6c757d; font-size: 0.85rem; margin-top: 2px"
+									>
+										📋 {{ task.description }}
+									</div>
+									{% endif %}
+								</td>
+								<td>{{ task.shift }}</td>
+								<td>{{ task.shift.workshop.name }}</td>
+								<td>{{ task.deadline|date:"d.m.Y H:i" }}</td>
+								<td>
+									{% if task.status == 'new' %}
+									<span class="badge-status badge-status-new">Новое</span>
+									{% elif task.status == 'in_progress' %}
+									<span class="badge-status badge-status-progress"
+										>В работе</span
+									>
+									{% elif task.status == 'completed' %}
+									<span class="badge-status badge-status-completed"
+										>Выполнено</span
+									>
+									{% elif task.status == 'canceled' %}
+									<span class="badge-status badge-status-canceled"
+										>Отменено</span
+									>
+									{% endif %}
+								</td>
+								<td>
+									{% if task.priority >= 3 %}
+									<span class="badge-priority badge-priority-high"
+										>{{ task.priority }}</span
+									>
+									{% elif task.priority >= 2 %}
+									<span class="badge-priority badge-priority-mid"
+										>{{ task.priority }}</span
+									>
+									{% else %}
+									<span class="badge-priority badge-priority-low"
+										>{{ task.priority }}</span
+									>
+									{% endif %}
+								</td>
+								<td>
+									<div class="d-flex gap-1">
+										<!-- Просмотр -->
+										<a
+											href="{% url 'task_detail' task.id %}"
+											class="btn btn-action btn-action-view"
+											title="Просмотр"
+										>
+											<i class="fas fa-eye"></i>
+										</a>
+
+										<!-- Изменение статуса -->
+										<form
+											method="POST"
+											action="{% url 'update_task_status' task.id %}"
+											class="d-inline"
+										>
+											{% csrf_token %}
+											<select
+												name="status"
+												class="btn-action-status"
+												onchange="this.form.submit()"
+												title="Изменить статус"
+											>
+												<option
+													value="new"
+													{%
+													if
+													task.status=""
+													="new"
+													%}selected{%
+													endif
+													%}
+												>
+													Новое
+												</option>
+												<option
+													value="in_progress"
+													{%
+													if
+													task.status=""
+													="in_progress"
+													%}selected{%
+													endif
+													%}
+												>
+													В работе
+												</option>
+												<option
+													value="completed"
+													{%
+													if
+													task.status=""
+													="completed"
+													%}selected{%
+													endif
+													%}
+												>
+													Выполнено
+												</option>
+												<option
+													value="canceled"
+													{%
+													if
+													task.status=""
+													="canceled"
+													%}selected{%
+													endif
+													%}
+												>
+													Отменено
+												</option>
+											</select>
+										</form>
+
+										<!-- Удаление (только для админа) -->
+										{% if can_delete %}
+										<form
+											method="POST"
+											action="{% url 'delete_task' task.id %}"
+											class="d-inline"
+											onsubmit="return confirm('Удалить задание {{ task.title }}?')"
+										>
+											{% csrf_token %}
+											<button
+												type="submit"
+												class="btn btn-action"
+												style="
+													background: #fde8e8;
+													color: #991b1b;
+													border: none;
+													padding: 4px 10px;
+													border-radius: 8px;
+												"
+												title="Удалить"
+											>
+												<i class="fas fa-trash"></i>
+											</button>
+										</form>
+										{% endif %}
+									</div>
+								</td>
+							</tr>
+							{% empty %}
+							<tr>
+								<td colspan="7">
+									<div class="empty-state">
+										<i class="fas fa-inbox"></i>
+										<h5>Нет заданий</h5>
+										<p>Создайте первое задание, чтобы начать работу</p>
+									</div>
+								</td>
+							</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+	</body>
+</html>
